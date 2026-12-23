@@ -67,16 +67,17 @@ def encode(data):
         return encode_groupby(data.decode())
 
     text = data.decode()
-    if not DOUBLE.search(text):
+    sample_text = sample.decode()
+    runs = len(ANY_RUN.findall(sample_text))
+    repeated = len(REPEATED_RUN.findall(sample_text))
+    if repeated == 0 and not DOUBLE.search(text):
         # Every run has length 1: interleave the letters with "1"s.
+        # (A repeated run in the sample already proves a double exists,
+        # so the full-line search only runs when the sample is clean.)
         out = bytearray(2 * n)
         out[0::2] = data
         out[1::2] = b"1" * n
         return bytes(out)
-
-    sample_text = sample.decode()
-    runs = len(ANY_RUN.findall(sample_text))
-    repeated = len(REPEATED_RUN.findall(sample_text))
     # Join-and-fix pays one regex callback per repeated run, so it wins
     # only when repeated runs are a small share and runs stay short.
     if repeated / runs < 0.32 and len(sample_text) / runs < 2.5:
